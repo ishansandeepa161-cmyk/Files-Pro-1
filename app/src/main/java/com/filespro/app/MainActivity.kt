@@ -10,17 +10,14 @@ import android.os.Bundle
 import android.os.StatFs
 import android.provider.DocumentsContract
 import android.view.Gravity
-import android.view.View
 import android.widget.*
 import java.util.Locale
 
 class MainActivity : Activity() {
 
-    private val background = Color.rgb(10, 15, 30)
-    private val panel = Color.rgb(24, 34, 56)
-    private val blue = Color.rgb(55, 145, 255)
-    private val white = Color.WHITE
-    private val grey = Color.LTGRAY
+    private val backgroundColor = Color.rgb(10, 15, 30)
+    private val cardColor = Color.rgb(24, 34, 56)
+    private val accentColor = Color.rgb(55, 145, 255)
 
     private lateinit var root: LinearLayout
     private var treeUri: Uri? = null
@@ -33,6 +30,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        window.statusBarColor = backgroundColor
+        window.navigationBarColor = backgroundColor
 
         treeUri = getPreferences(MODE_PRIVATE)
             .getString("tree_uri", null)?.let { Uri.parse(it) }
@@ -49,21 +49,21 @@ class MainActivity : Activity() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(18, 18, 18, 24)
-            setBackgroundColor(background)
+            setBackgroundColor(backgroundColor)
         }
 
         val scroll = ScrollView(this)
         scroll.addView(root)
         setContentView(scroll)
 
-        text("FILES PRO", 25f, blue)
-        text(title, 21f, white)
+        addText("FILES PRO", 25f, accentColor)
+        addText(title, 21f)
     }
 
-    private fun text(
+    private fun addText(
         value: String,
         size: Float = 16f,
-        color: Int = white
+        color: Int = Color.WHITE
     ) {
         root.addView(TextView(this).apply {
             text = value
@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun button(
+    private fun addButton(
         title: String,
         subtitle: String = "",
         action: () -> Unit
@@ -81,19 +81,19 @@ class MainActivity : Activity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(17, 15, 17, 15)
-            setBackgroundColor(panel)
+            setBackgroundColor(this@MainActivity.cardColor)
 
             addView(TextView(this@MainActivity).apply {
                 text = title
                 textSize = 17f
-                setTextColor(white)
+                setTextColor(Color.WHITE)
             })
 
             if (subtitle.isNotEmpty()) {
                 addView(TextView(this@MainActivity).apply {
                     text = subtitle
                     textSize = 12f
-                    setTextColor(grey)
+                    setTextColor(Color.LTGRAY)
                     setPadding(0, 5, 0, 0)
                 })
             }
@@ -109,39 +109,38 @@ class MainActivity : Activity() {
     private fun showHome() {
         setup("Your personal file manager")
 
-        text("Welcome to Files Pro", 19f)
-        text("Manage your files in one place.", 13f, grey)
+        addText("Welcome to Files Pro", 19f)
+        addText("Manage your files in one place.", 13f, Color.LTGRAY)
 
-        button("📁  File Manager", "Browse folders and files") {
-            if (treeUri == null) chooseFolder()
-            else showFiles()
+        addButton("📁  File Manager", "Browse folders and files") {
+            if (treeUri == null) chooseFolder() else showFiles()
         }
 
-        button("📊  Storage Analyzer", "Check available phone storage") {
+        addButton("📊  Storage Analyzer", "Check phone storage") {
             showStorage()
         }
 
-        button("🖼  Photos", "Choose images") {
+        addButton("🖼  Photos", "Choose image files") {
             openPicker("image/*")
         }
 
-        button("🎬  Videos", "Choose videos") {
+        addButton("🎬  Videos", "Choose video files") {
             openPicker("video/*")
         }
 
-        button("🎵  Audio", "Choose audio files") {
+        addButton("🎵  Audio", "Choose audio files") {
             openPicker("audio/*")
         }
 
-        button("🔒  Private Folder", "Private folder feature is not enabled yet") {
-            message("Private Folder is not available in this version.")
+        addButton("🔒  Private Folder", "Coming soon") {
+            message("Private Folder is not available yet.")
         }
 
-        button("☁️  Cloud Drive", "Cloud storage requires an online server") {
+        addButton("☁️  Cloud Drive", "Online storage preview") {
             showCloud()
         }
 
-        text("FILES PRO  •  Version 1.0", 11f, grey)
+        addText("FILES PRO • Version 1.0", 11f, Color.GRAY)
     }
 
     private fun chooseFolder() {
@@ -149,7 +148,7 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_FOLDER)
     }
 
-    @Deprecated("Deprecated Android callback kept for compatibility")
+    @Deprecated("Deprecated Android callback")
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
@@ -163,14 +162,15 @@ class MainActivity : Activity() {
         ) {
             val uri = data.data!!
 
-            val flags = data.flags and
-                (Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            val flags = data.flags and (
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
 
             try {
                 contentResolver.takePersistableUriPermission(uri, flags)
             } catch (_: Exception) {
-                message("Folder permission could not be saved.")
+                message("Could not save folder permission.")
             }
 
             treeUri = uri
@@ -196,26 +196,17 @@ class MainActivity : Activity() {
 
         setup("File Manager")
 
-        button("＋  Create New Folder", "Create a folder here") {
+        addButton("＋  Create New Folder", "Create a folder here") {
             createFolder()
         }
 
-        button("↻  Refresh", "Reload this folder") {
+        addButton("↻  Refresh", "Reload current folder") {
             showFiles()
         }
 
-        button("←  Back", "Return to previous folder or Home") {
-            if (folderStack.isNotEmpty()) {
-                currentId = folderStack.removeAt(folderStack.lastIndex)
-                showFiles()
-            } else {
-                showHome()
-            }
+        addButton("←  Back", "Return to previous folder or Home") {
+            goBack()
         }
-
-        val parentUri = DocumentsContract.buildDocumentUriUsingTree(
-            uri, currentId
-        )
 
         try {
             val childrenUri =
@@ -240,15 +231,18 @@ class MainActivity : Activity() {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME + " ASC"
             )?.use { cursor ->
 
-                val idIndex = cursor.getColumnIndex(
+                val idIndex = cursor.getColumnIndexOrThrow(
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID
                 )
-                val nameIndex = cursor.getColumnIndex(
+
+                val nameIndex = cursor.getColumnIndexOrThrow(
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME
                 )
-                val mimeIndex = cursor.getColumnIndex(
+
+                val mimeIndex = cursor.getColumnIndexOrThrow(
                     DocumentsContract.Document.COLUMN_MIME_TYPE
                 )
+
                 val sizeIndex = cursor.getColumnIndex(
                     DocumentsContract.Document.COLUMN_SIZE
                 )
@@ -257,8 +251,9 @@ class MainActivity : Activity() {
                     val id = cursor.getString(idIndex)
                     val name = cursor.getString(nameIndex) ?: "Unknown"
                     val mime = cursor.getString(mimeIndex) ?: ""
-                    val size = if (sizeIndex >= 0 &&
-                        !cursor.isNull(sizeIndex)
+
+                    val size = if (
+                        sizeIndex >= 0 && !cursor.isNull(sizeIndex)
                     ) cursor.getLong(sizeIndex) else 0L
 
                     val isFolder =
@@ -267,16 +262,13 @@ class MainActivity : Activity() {
                     val itemUri =
                         DocumentsContract.buildDocumentUriUsingTree(uri, id)
 
-                    val subtitle = if (isFolder) {
-                        "Folder"
-                    } else {
-                        readableSize(size)
-                    }
+                    val cardTitle =
+                        (if (isFolder) "📁  " else "📄  ") + name
 
-                    button(
-                        (if (isFolder) "📁  " else "📄  ") + name,
-                        subtitle
-                    ) {
+                    val subtitle =
+                        if (isFolder) "Folder" else readableSize(size)
+
+                    addButton(cardTitle, subtitle) {
                         if (isFolder) {
                             folderStack.add(currentId)
                             currentId = id
@@ -286,23 +278,31 @@ class MainActivity : Activity() {
                         }
                     }
 
-                    val last = root.getChildAt(root.childCount - 1)
-                    last.setOnLongClickListener {
-                        showFileOptions(itemUri, name)
-                        true
-                    }
+                    root.getChildAt(root.childCount - 1)
+                        .setOnLongClickListener {
+                            showFileOptions(itemUri, name)
+                            true
+                        }
 
                     count++
                 }
             }
 
             if (count == 0) {
-                text("This folder is empty.", 15f, grey)
+                addText("This folder is empty.", 15f, Color.LTGRAY)
             }
 
         } catch (e: Exception) {
-            text("Unable to read this folder.", 15f, grey)
-            text(e.message ?: "", 11f, grey)
+            addText("Unable to read this folder.", 15f, Color.LTGRAY)
+        }
+    }
+
+    private fun goBack() {
+        if (folderStack.isNotEmpty()) {
+            currentId = folderStack.removeAt(folderStack.lastIndex)
+            showFiles()
+        } else {
+            showHome()
         }
     }
 
@@ -326,9 +326,11 @@ class MainActivity : Activity() {
 
                 try {
                     val uri = treeUri ?: return@setPositiveButton
-                    val parent = DocumentsContract.buildDocumentUriUsingTree(
-                        uri, currentId
-                    )
+
+                    val parent =
+                        DocumentsContract.buildDocumentUriUsingTree(
+                            uri, currentId
+                        )
 
                     DocumentsContract.createDocument(
                         contentResolver,
@@ -447,19 +449,20 @@ class MainActivity : Activity() {
             val free = stats.availableBytes
             val used = total - free
 
-            text("Phone storage", 19f, blue)
-            text("Total: ${readableSize(total)}")
-            text("Used: ${readableSize(used)}")
-            text("Available: ${readableSize(free)}")
-
             val percent = if (total > 0) {
                 (used * 100 / total).toInt()
             } else 0
 
-            text("Storage used: $percent%")
-            
+            addText("Phone storage", 19f, accentColor)
+            addText("Total: ${readableSize(total)}")
+            addText("Used: ${readableSize(used)}")
+            addText("Available: ${readableSize(free)}")
+            addText("Used: $percent%")
+
             val bar = ProgressBar(
-                this, null, android.R.attr.progressBarStyleHorizontal
+                this,
+                null,
+                android.R.attr.progressBarStyleHorizontal
             ).apply {
                 max = 100
                 progress = percent
@@ -468,20 +471,20 @@ class MainActivity : Activity() {
             root.addView(bar)
 
         } catch (_: Exception) {
-            text("Storage information unavailable.", 14f, grey)
+            addText("Storage information unavailable.")
         }
 
-        button("←  Home") { showHome() }
+        addButton("←  Home") { showHome() }
     }
 
     private fun showCloud() {
         setup("Cloud Drive")
 
-        text("Cloud Storage", 21f, blue)
-        text("A real cloud account and server are required.")
-        text("No online storage is connected in this version.", 13f, grey)
+        addText("Cloud Storage", 22f, accentColor)
+        addText("Online storage requires a real cloud server.")
+        addText("No online storage is connected yet.", 13f, Color.LTGRAY)
 
-        button("←  Home") { showHome() }
+        addButton("←  Home") { showHome() }
     }
 
     private fun readableSize(bytes: Long): String {
@@ -503,13 +506,8 @@ class MainActivity : Activity() {
         Toast.makeText(this, value, Toast.LENGTH_SHORT).show()
     }
 
-    @Deprecated("Deprecated Android callback kept for compatibility")
+    @Deprecated("Deprecated Android callback")
     override fun onBackPressed() {
-        if (folderStack.isNotEmpty()) {
-            currentId = folderStack.removeAt(folderStack.lastIndex)
-            showFiles()
-        } else {
-            showHome()
-        }
+        goBack()
     }
 }
