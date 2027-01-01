@@ -6,12 +6,12 @@ import android.os.Bundle
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.ContentUris
-import android.provider.MediaStore
-import android.graphics.Color
-import android.view.Gravity
-import android.widget.*
 import android.content.Intent
+import android.provider.MediaStore
 import android.provider.Settings
+import android.graphics.Color
+import android.widget.*
+import android.view.Gravity
 
 class MainActivity : Activity() {
 
@@ -24,15 +24,17 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         window.statusBarColor = bg
         window.navigationBarColor = bg
+
         showHome()
     }
 
     private fun setup(title: String) {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 16, 12, 16)
+            setPadding(12, 16, 12, 20)
             setBackgroundColor(bg)
         }
 
@@ -46,7 +48,7 @@ class MainActivity : Activity() {
 
     private fun addText(
         value: String,
-        size: Float,
+        size: Float = 16f,
         color: Int = Color.WHITE
     ) {
         root.addView(TextView(this).apply {
@@ -66,106 +68,172 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(16, 15, 16, 15)
             setBackgroundColor(panel)
+
             addView(TextView(this@MainActivity).apply {
                 text = title
                 textSize = 18f
                 setTextColor(Color.WHITE)
             })
+
             addView(TextView(this@MainActivity).apply {
                 text = subtitle
                 textSize = 13f
                 setTextColor(Color.LTGRAY)
             })
-            setOnClickListener { action() }
+
+            setOnClickListener {
+                action()
+            }
         }
 
         val params = LinearLayout.LayoutParams(-1, -2)
         params.setMargins(4, 7, 4, 7)
+
         root.addView(card, params)
     }
 
     private fun showHome() {
         currentType = "home"
+
         setup("Your Files, Your Way")
 
-        addCard("📁 File Manager", "Browse phone media") {
+        addInfo("Welcome to Files Pro",
+            "Your personal file manager")
+
+        addCard("📁 File Manager",
+            "Browse your phone files") {
             showFiles()
         }
 
-        addCard("🖼 Photos", "View your pictures") {
+        addCard("🖼 Photos",
+            "View your pictures") {
             showMedia("image")
         }
 
-        addCard("🎬 Videos", "Watch your videos") {
+        addCard("🎬 Videos",
+            "Browse your videos") {
             showMedia("video")
         }
 
-        addCard("🎵 Audio", "Browse audio files") {
+        addCard("🎵 Audio",
+            "Browse your music") {
             showMedia("audio")
         }
 
-        addCard("📊 Storage Analyzer", "Phone storage settings") {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
+        addCard("📊 Storage Analyzer",
+            "View storage settings") {
+            openSettings()
         }
 
-        addCard("🧹 Junk Cleaner", "Review storage settings") {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
+        addCard("🧹 Junk Cleaner",
+            "Storage cleanup settings") {
+            openSettings()
         }
 
-        addCard("☁️ 64GB Cloud Drive", "Cloud feature preview") {
-            setup("Cloud Drive")
-            addText("64 GB Virtual Cloud", 24f, blue)
-            addText("A real cloud server connection is required.")
-            addCard("Back", "Return home") { showHome() }
+        addCard("🔒 Private Folder",
+            "Coming soon") {
+            message("Private Folder coming soon!")
         }
 
-        addCard("🔒 Private Folder", "Coming soon") {
-            Toast.makeText(this, "Coming soon!", Toast.LENGTH_SHORT).show()
+        addCard("☁️ 64GB Cloud Drive",
+            "Online storage preview") {
+            showCloud()
         }
+
+        addText("Files Pro v1.0", 12f, Color.GRAY)
+    }
+
+    private fun addInfo(title: String, subtitle: String) {
+        addCard(title, subtitle) {}
     }
 
     private fun showFiles() {
-        currentType = "files"
         setup("File Manager")
 
-        addCard("Photos", "Open images") {
+        addCard("🖼 Photos", "Browse images") {
             showMedia("image")
         }
 
-        addCard("Videos", "Open videos") {
+        addCard("🎬 Videos", "Browse videos") {
             showMedia("video")
         }
 
-        addCard("Audio", "Open audio") {
+        addCard("🎵 Audio", "Browse music") {
             showMedia("audio")
         }
 
-        addCard("Back to Home", "Dashboard") {
+        addCard("📂 All Documents",
+            "Open Android file picker") {
+            openPicker("*/*")
+        }
+
+        addCard("← Home", "Back to dashboard") {
             showHome()
         }
     }
 
+    private fun showCloud() {
+        setup("Cloud Drive")
+
+        addText("64 GB", 34f, blue)
+        addText("Virtual Cloud Storage")
+
+        addInfo("Cloud Storage",
+            "A real cloud server is needed for online storage.")
+
+        addCard("← Home", "Back to dashboard") {
+            showHome()
+        }
+    }
+
+    private fun openSettings() {
+        startActivity(
+            Intent(Settings.ACTION_SETTINGS)
+        )
+    }
+
+    private fun openPicker(type: String) {
+        val intent = Intent(
+            Intent.ACTION_OPEN_DOCUMENT
+        ).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            this.type = type
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+
+        startActivityForResult(intent, 100)
+    }
+
     private fun showMedia(type: String) {
+
         currentType = type
 
         val permission = when (type) {
-            "image" -> if (android.os.Build.VERSION.SDK_INT >= 33)
-                Manifest.permission.READ_MEDIA_IMAGES
-                else Manifest.permission.READ_EXTERNAL_STORAGE
+            "image" ->
+                if (android.os.Build.VERSION.SDK_INT >= 33)
+                    Manifest.permission.READ_MEDIA_IMAGES
+                else
+                    Manifest.permission.READ_EXTERNAL_STORAGE
 
-            "video" -> if (android.os.Build.VERSION.SDK_INT >= 33)
-                Manifest.permission.READ_MEDIA_VIDEO
-                else Manifest.permission.READ_EXTERNAL_STORAGE
+            "video" ->
+                if (android.os.Build.VERSION.SDK_INT >= 33)
+                    Manifest.permission.READ_MEDIA_VIDEO
+                else
+                    Manifest.permission.READ_EXTERNAL_STORAGE
 
-            else -> if (android.os.Build.VERSION.SDK_INT >= 33)
-                Manifest.permission.READ_MEDIA_AUDIO
-                else Manifest.permission.READ_EXTERNAL_STORAGE
+            else ->
+                if (android.os.Build.VERSION.SDK_INT >= 33)
+                    Manifest.permission.READ_MEDIA_AUDIO
+                else
+                    Manifest.permission.READ_EXTERNAL_STORAGE
         }
 
         if (checkSelfPermission(permission) !=
             PackageManager.PERMISSION_GRANTED) {
 
-            requestPermissions(arrayOf(permission), 101)
+            requestPermissions(
+                arrayOf(permission), 101
+            )
             return
         }
 
@@ -173,6 +241,7 @@ class MainActivity : Activity() {
     }
 
     private fun loadMedia(type: String) {
+
         val title = when(type) {
             "image" -> "Photos"
             "video" -> "Videos"
@@ -182,9 +251,14 @@ class MainActivity : Activity() {
         setup(title)
 
         val collection = when(type) {
-            "image" -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            "video" -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-            else -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            "image" ->
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+
+            "video" ->
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+
+            else ->
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         }
 
         val projection = arrayOf(
@@ -217,6 +291,7 @@ class MainActivity : Activity() {
                 )
 
                 while (cursor.moveToNext()) {
+
                     val id = cursor.getLong(idColumn)
                     val name = cursor.getString(nameColumn)
                     val size = cursor.getLong(sizeColumn)
@@ -232,34 +307,35 @@ class MainActivity : Activity() {
                         val intent = Intent(
                             Intent.ACTION_VIEW
                         ).apply {
-                            setDataAndType(uri,
-                                contentResolver.getType(uri))
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            setDataAndType(
+                                uri,
+                                contentResolver.getType(uri)
+                            )
+                            addFlags(
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            )
                         }
 
                         try {
                             startActivity(intent)
                         } catch (_: Exception) {
-                            Toast.makeText(
-                                this,
-                                "Cannot open this file",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            message("Cannot open this file")
                         }
                     }
 
                     count++
                 }
             }
+
         } catch (_: Exception) {
-            addText("Unable to read media files.")
+            addText("Unable to read files.")
         }
 
         if (count == 0) {
             addText("No files found.", 16f, Color.LTGRAY)
         }
 
-        addCard("← Back", "Return home") {
+        addCard("← Home", "Back to dashboard") {
             showHome()
         }
     }
@@ -270,7 +346,9 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(
-            requestCode, permissions, grantResults
+            requestCode,
+            permissions,
+            grantResults
         )
 
         if (requestCode == 101 &&
@@ -278,12 +356,16 @@ class MainActivity : Activity() {
             grantResults[0] == PackageManager.PERMISSION_GRANTED
         ) {
             loadMedia(currentType)
-        } else {
-            Toast.makeText(
-                this,
-                "Permission required to display media",
-                Toast.LENGTH_SHORT
-            ).show()
+        } else if (requestCode == 101) {
+            message("Media permission required")
         }
+    }
+
+    private fun message(value: String) {
+        Toast.makeText(
+            this,
+            value,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }
